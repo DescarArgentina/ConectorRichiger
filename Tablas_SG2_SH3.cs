@@ -224,7 +224,8 @@ namespace WEB_SERVICE_RICHIGER
         CAST(po.parentRef AS BIGINT) AS ParentRef,
         COALESCE(p.subType, o.subType) AS subtype,
         po.idXml AS idXml,
-        uv_setup.value AS setup_value
+        uv_setup.value AS setup_value,
+        uv_seq.value AS sequence_value
     FROM dbo.ProcessOccurrence po
     LEFT JOIN dbo.ProcessRevision pr
            ON po.instancedRef = pr.id_Table AND po.idXml = pr.idXml
@@ -238,6 +239,10 @@ namespace WEB_SERVICE_RICHIGER
            ON uv_setup.id_Father = pr.id_Table + 1
           AND uv_setup.idXml     = pr.idXml
           AND uv_setup.title     = 'ric4_Setup'
+    LEFT JOIN dbo.UserValue_UserData uv_seq
+           ON uv_seq.id_Father = po.id_Table + 2
+          AND uv_seq.idXml     = po.idXml
+          AND uv_seq.title     = 'SequenceNumber'
 ),
 RootProcessData AS (
     SELECT
@@ -328,7 +333,7 @@ SELECT
     NULL                  AS Operation_name,
     rd.name               AS Workarea_name,
     rd.instancedWorkArea  AS Workarea_code,
-    REPLACE(REPLACE(rpd.rootProcessId, 'P-', ''), 'M-', '') AS codigo,
+    rpd.rootProcessId AS codigo,
     rpd.rootProcessName    AS Descripcion,
     '1' AS lote,
     'PA' AS tipo,
@@ -338,7 +343,8 @@ SELECT
     COALESCE(
       TRY_CONVERT(decimal(18,4), REPLACE(NULLIF(LTRIM(RTRIM(MEProcess.setup_value)),''), ',', '.')),
       0.00
-    ) AS SetupTime
+    ) AS SetupTime,
+    MEProcess.sequence_value AS SequenceNumber
 FROM ProcessData AS MEProcess
 JOIN RankedData rd 
   ON rd.processOccurrenceId = MEProcess.idTable
@@ -352,7 +358,7 @@ LEFT JOIN TA_ByPO ta_proc
   ON ta_proc.poId  = po_me.id_Table
  AND ta_proc.idXml = po_me.idXml
 WHERE MEProcess.subType = 'MEProcess'
-ORDER BY MEProcess.catalogueId;
+ORDER BY TRY_CONVERT(INT, MEProcess.sequence_value);
 
 ;";
 
@@ -364,7 +370,8 @@ ORDER BY MEProcess.catalogueId;
         CAST(po.parentRef AS BIGINT) AS ParentRef,
         COALESCE(p.subType, o.subType) AS subtype,
         po.idXml AS idXml,
-        uv_setup.value AS setup_value
+        uv_setup.value AS setup_value,
+        uv_seq.value AS sequence_value
     FROM dbo.ProcessOccurrence po
     LEFT JOIN dbo.ProcessRevision pr
            ON po.instancedRef = pr.id_Table AND po.idXml = pr.idXml
@@ -378,6 +385,10 @@ ORDER BY MEProcess.catalogueId;
            ON uv_setup.id_Father = pr.id_Table + 1
           AND uv_setup.idXml     = pr.idXml
           AND uv_setup.title     = 'ric4_Setup'
+    LEFT JOIN dbo.UserValue_UserData uv_seq
+           ON uv_seq.id_Father = po.id_Table + 2
+          AND uv_seq.idXml     = po.idXml
+          AND uv_seq.title     = 'SequenceNumber'
 ),
 RootProcessData AS (
     SELECT
@@ -456,7 +467,7 @@ SELECT
     NULL AS Operation_name,
     rd.name AS Workarea_name,
     rd.instancedWorkArea AS Workarea_code,
-    REPLACE(REPLACE(rpd.rootProcessId, 'P-', ''), 'M-', '') AS codigo,
+    rpd.rootProcessId AS codigo,
     rpd.rootProcessName AS Descripcion,
     '1' AS lote,
     'PA' AS tipo,
@@ -466,7 +477,8 @@ SELECT
     COALESCE(
         TRY_CONVERT(decimal(18,4), REPLACE(NULLIF(LTRIM(RTRIM(MEProcess.setup_value)),''), ',', '.')),
         0.00
-    ) AS SetupTime
+    ) AS SetupTime,
+    MEProcess.sequence_value AS SequenceNumber
 FROM ProcessData AS MEProcess
 JOIN RankedData rd
   ON rd.processOccurrenceId = MEProcess.idTable
@@ -480,7 +492,7 @@ LEFT JOIN TA_ByPO ta_proc
   ON ta_proc.poId  = po_me.id_Table
  AND ta_proc.idXml = po_me.idXml
 WHERE MEProcess.subType = 'MEProcess'
-ORDER BY MEProcess.catalogueId;
+ORDER BY TRY_CONVERT(INT, MEProcess.sequence_value);
 
 ";
 
@@ -555,10 +567,16 @@ ORDER BY MEProcess.catalogueId;
             var result = new List<string>();
             Dictionary<string, dynamic> productosDict = new Dictionary<string, dynamic>();
             Dictionary<string, int> contadoresOperacion = new Dictionary<string, int>();
+            Dictionary<string, string> cacheCodigoProceso = new Dictionary<string, string>();
 
             while (reader.Read())
             {
-                string producto = reader["codigo"]?.ToString();
+                string rootProcessIdRaw = reader["codigo"]?.ToString() ?? "";
+                if (!cacheCodigoProceso.TryGetValue(rootProcessIdRaw, out string producto))
+                {
+                    producto = Utilidades.NormalizarCodigoDeProceso(rootProcessIdRaw);
+                    cacheCodigoProceso[rootProcessIdRaw] = producto;
+                }
                 string codigo = "01";
 
                 string cenTrab = reader["Workarea_code"]?.ToString();
@@ -599,16 +617,26 @@ ORDER BY MEProcess.catalogueId;
                     loteFormatted = L.ToString();
                 }
 
-                // Determinar el número de operación para este producto
-                if (!contadoresOperacion.ContainsKey(producto))
+                // Numero de operacion: se usa el SequenceNumber real de Teamcenter (UserValue_UserData).
+                // Si no viene informado, se cae al contador incremental como antes.
+                string sequenceNumberRaw = reader["SequenceNumber"]?.ToString();
+                string operacion;
+                if (!string.IsNullOrWhiteSpace(sequenceNumberRaw))
                 {
-                    contadoresOperacion[producto] = 10;
+                    operacion = sequenceNumberRaw.Trim();
                 }
                 else
                 {
-                    contadoresOperacion[producto] += 10;
+                    if (!contadoresOperacion.ContainsKey(producto))
+                    {
+                        contadoresOperacion[producto] = 10;
+                    }
+                    else
+                    {
+                        contadoresOperacion[producto] += 10;
+                    }
+                    operacion = contadoresOperacion[producto].ToString();
                 }
-                int operacion = contadoresOperacion[producto];
 
                 string nombreProceso = reader["Process_name"]?.ToString();
                 // string cenTrab = reader["Workarea_code"]?.ToString(); // Ya leido arriba

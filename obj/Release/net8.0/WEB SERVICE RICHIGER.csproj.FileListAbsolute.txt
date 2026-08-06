@@ -71,3 +71,78 @@ C:\Users\PC-01\Desktop\Proyectos\Richiger\ConectorRichiger\obj\Release\net8.0\re
 C:\Users\PC-01\Desktop\Proyectos\Richiger\ConectorRichiger\obj\Release\net8.0\WEB SERVICE RICHIGER.pdb
 C:\Users\PC-01\Desktop\Proyectos\Richiger\ConectorRichiger\obj\Release\net8.0\WEB SERVICE RICHIGER.genruntimeconfig.cache
 C:\Users\PC-01\Desktop\Proyectos\Richiger\ConectorRichiger\obj\Release\net8.0\ref\WEB SERVICE RICHIGER.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\WEB SERVICE RICHIGER.exe
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\WEB SERVICE RICHIGER.deps.json
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\WEB SERVICE RICHIGER.runtimeconfig.json
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\WEB SERVICE RICHIGER.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\WEB SERVICE RICHIGER.pdb
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Azure.Core.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Azure.Identity.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Bcl.AsyncInterfaces.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Bcl.Cryptography.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Extensions.Caching.Abstractions.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Extensions.Caching.Memory.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Extensions.DependencyInjection.Abstractions.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Extensions.Logging.Abstractions.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Extensions.Options.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Extensions.Primitives.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Identity.Client.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.Identity.Client.Extensions.Msal.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.IdentityModel.Abstractions.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.IdentityModel.JsonWebTokens.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.IdentityModel.Logging.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.IdentityModel.Protocols.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.IdentityModel.Protocols.OpenIdConnect.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.IdentityModel.Tokens.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Microsoft.SqlServer.Server.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Newtonsoft.Json.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\Newtonsoft.Json.Bson.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.ClientModel.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.Configuration.ConfigurationManager.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.Data.SqlClient.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.Diagnostics.EventLog.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.IdentityModel.Tokens.Jwt.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.Memory.Data.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.Security.Cryptography.Pkcs.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\System.Security.Cryptography.ProtectedData.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\cs\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\de\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\es\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\fr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\it\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\ja\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\ko\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\pl\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\pt-BR\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\ru\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\tr\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\zh-Hans\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\zh-Hant\Microsoft.Data.SqlClient.resources.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\unix\lib\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win\lib\net8.0\Microsoft.Data.SqlClient.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win-arm64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win-x64\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win-x86\native\Microsoft.Data.SqlClient.SNI.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win-arm64\native\sni.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win-x64\native\sni.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win-x86\native\sni.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\unix\lib\net8.0\System.Data.SqlClient.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win\lib\net8.0\System.Data.SqlClient.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win\lib\net8.0\System.Diagnostics.EventLog.Messages.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win\lib\net8.0\System.Diagnostics.EventLog.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\runtimes\win\lib\net8.0\System.Security.Cryptography.Pkcs.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\ComprobarLog.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\bin\Release\net8.0\ComprobarLog.pdb
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.csproj.AssemblyReference.cache
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.AssemblyInfoInputs.cache
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.AssemblyInfo.cs
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.csproj.CoreCompileInputs.cache
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.sourcelink.json
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERV.E2EB518B.Up2Date
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\refint\WEB SERVICE RICHIGER.dll
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.pdb
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\WEB SERVICE RICHIGER.genruntimeconfig.cache
+C:\Users\Deplm-03\Source\Repos\ConectorRichigerScriptPrincipal\obj\Release\net8.0\ref\WEB SERVICE RICHIGER.dll

@@ -81,6 +81,9 @@ namespace WEB_SERVICE_RICHIGER
                         // 409 = ya existe en ERP: reintentar con PUT /Modificar
                         if (statusCodePost == 409)
                         {
+                            Console.WriteLine($"[SG1] POST {parent.Key} -> CONFLICT (409): {responsePost}");
+                            Utilidades.EscribirEnLog($"[SG1] POST {parent.Key} -> CONFLICT (409): {responsePost}");
+
                             var contentPut = new StringContent(jsonData, Encoding.UTF8, "application/json");
                             HttpResponseMessage respPut = await client.PutAsync(urlPut, contentPut);
 
@@ -128,13 +131,7 @@ namespace WEB_SERVICE_RICHIGER
     SELECT DISTINCT
         Occurrence.id_table,
         ProductRevision.name,
-        CASE 
-          WHEN Product.productId LIKE 'M-%' 
-            THEN SUBSTRING(Product.productId, 3, LEN(Product.productId))
-          WHEN Product.productId LIKE 'P-%' 
-            THEN SUBSTRING(Product.productId, 3, LEN(Product.productId))
-          ELSE Product.productId
-        END AS codigo,
+        Product.productId AS codigo,
         SUM(TRY_CAST(
             CASE
                 WHEN UserValue_UserData.value = '' THEN '1'
@@ -248,6 +245,13 @@ GROUP BY
                                 if (string.IsNullOrEmpty(parentCodigo))
                                 {
                                     Console.WriteLine("WARNING: Skipping group with null or empty ParentCodigo");
+                                    continue;
+                                }
+
+                                if (Utilidades.DebeOmitirEstructuraPorMigraHijos(parentCodigo))
+                                {
+                                    Console.WriteLine($"SG1 MBOM: padre {parentCodigo} omitido (MigraHijos = No)");
+                                    Utilidades.EscribirEnLog($"[SG1] MBOM: padre {parentCodigo} omitido (MigraHijos = No)");
                                     continue;
                                 }
 
@@ -557,10 +561,7 @@ GROUP BY
             string query = @"WITH RootProcess AS (
     SELECT TOP (1)
         p.name        AS ParentName,
-        CASE
-            WHEN p.catalogueId LIKE 'P-%' THEN SUBSTRING(p.catalogueId, 3, LEN(p.catalogueId))
-            ELSE p.catalogueId
-        END AS ParentCodigo
+        p.catalogueId AS ParentCodigo
     FROM dbo.[ProcessOccurrence] po
     INNER JOIN dbo.[ProcessRevision] pr
         ON pr.id_Table = po.instancedRef
@@ -582,11 +583,7 @@ Consumed AS (
         rp.ParentName,
         rp.ParentCodigo,
         pr_child.name AS ChildName,
-        CASE
-            WHEN p_child.productId LIKE 'M-%'
-                THEN SUBSTRING(p_child.productId, 3, LEN(p_child.productId))
-            ELSE p_child.productId
-        END AS ChildCodigo,
+        p_child.productId AS ChildCodigo,
         CAST(SUM(
             TRY_CAST(
                 CASE
@@ -626,6 +623,7 @@ FROM Consumed
 ORDER BY ChildCodigo;";
 
             Dictionary<string, List<List<Dictionary<string, string>>>> estructuras = new Dictionary<string, List<List<Dictionary<string, string>>>>();
+            Dictionary<string, string> cacheCodigoPadre = new Dictionary<string, string>();
             try
             {
                 using (SqlConnection connection = new SqlConnection(connectionString))
@@ -639,7 +637,12 @@ ORDER BY ChildCodigo;";
                         {
                             while (reader.Read())
                             {
-                                string parentCodigo = reader["ParentCodigo"]?.ToString();
+                                string parentCodigoRaw = reader["ParentCodigo"]?.ToString() ?? string.Empty;
+                                if (!cacheCodigoPadre.TryGetValue(parentCodigoRaw, out string parentCodigo))
+                                {
+                                    parentCodigo = Utilidades.NormalizarCodigoDeProceso(parentCodigoRaw);
+                                    cacheCodigoPadre[parentCodigoRaw] = parentCodigo;
+                                }
                                 string childCodigo = reader["ChildCodigo"]?.ToString() ?? string.Empty;
                                 string cantidadHijoRaw = (reader["CantidadHijo"]?.ToString() ?? "0").Replace(',', '.');
 

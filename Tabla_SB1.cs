@@ -149,42 +149,63 @@ namespace WEB_SERVICE_RICHIGER
             //string connectionString = "Data Source=DEPLM-07-PC\\SQLEXPRESS;Initial Catalog=RichigerMBOM;User ID=sa;Password=infodba";
             string connectionString = Utilidades.ConnectionString;
 
-            string query = @"SELECT DISTINCT
+            string query = @"WITH UnidadMedida AS (
+    SELECT
+        occ.id_table AS occId,
+        (
+            SELECT TOP 1 mh.value
+            FROM (
+                SELECT TRY_CONVERT(INT, REPLACE(value, '#id', '')) AS aaIdNum
+                FROM STRING_SPLIT(ISNULL(occ.associatedAttachmentRefs, ''), ' ')
+                WHERE value IS NOT NULL AND value <> ''
+            ) s
+            JOIN dbo.AssociatedAttachment aa
+              ON aa.id_Table = s.aaIdNum
+             AND aa.idXml    = occ.idXml
+             AND aa.role     = 'IMAN_master_form'
+            JOIN dbo.Form f
+              ON f.id_Table = TRY_CONVERT(INT, REPLACE(aa.attachmentRef, '#id', ''))
+             AND f.idXml     = aa.idXml
+            OUTER APPLY (
+                -- El offset entre Form y su UserData de atributos varia segun el subType del Form
+                -- (ej: +1 para Subconjunto/Pieza, +4 para el MBOM raiz), asi que se busca el
+                -- UserData 'FormAttributes' mas cercano con id mayor al del Form, en vez de un numero fijo.
+                SELECT TOP 1 ud.id_Table AS udId
+                FROM dbo.UserData ud
+                WHERE ud.type  = 'FormAttributes'
+                  AND ud.idXml = f.idXml
+                  AND TRY_CONVERT(INT, ud.id_Table) > TRY_CONVERT(INT, f.id_Table)
+                ORDER BY TRY_CONVERT(INT, ud.id_Table) ASC
+            ) nearestUd
+            JOIN dbo.UserValue_UserData mh
+              ON mh.id_Father = nearestUd.udId
+             AND mh.idXml     = f.idXml
+             AND mh.title     = 'ric4_1erUOM'
+        ) AS unMedida
+    FROM dbo.Occurrence occ
+)
+SELECT DISTINCT
     Product.id_Table,
-    CASE 
-      WHEN Product.productId LIKE 'M-%' 
-        THEN SUBSTRING(Product.productId, 3, LEN(Product.productId))
-      ELSE Product.productId
-    END AS codigo,
+    Product.productId AS codigo,
     LEFT(pr.name,60) as Descripcion,
     'PA' as tipo,
     '10' as deposito,
-    MAX(CASE
-        WHEN uud.title = 'Ric4_Unidad'     THEN 'UN'
-        WHEN uud.title = 'Ric4_Kilogramos' THEN 'KG'
-        WHEN uud.title = 'Ric4_Litros'     THEN 'L'
-        WHEN uud.title = 'Ric4_Metros'     THEN 'MT'
-        ELSE 'UN' 
-    END) AS unMedida,
+    COALESCE(MAX(NULLIF(LTRIM(RTRIM(um.unMedida)), '')), 'UN') AS unMedida,
     pr.revision AS Revision,
-    CASE 
-      WHEN pr.name LIKE '%CONJ.CUBIERTAS%' OR pr.name LIKE '%GPS%' THEN 1 
-      ELSE 0 
+    CASE
+      WHEN pr.name LIKE '%CONJ.CUBIERTAS%' OR pr.name LIKE '%GPS%' THEN 1
+      ELSE 0
     END AS Fantasma
 FROM Occurrence
 JOIN ProductRevision pr ON Occurrence.instancedRef = pr.id_Table
 JOIN Product ON pr.masterRef = Product.id_Table
-LEFT JOIN Form f ON Product.ProductId = (CASE
-    WHEN CHARINDEX('/', F.name) > 0 THEN LEFT(F.name, CHARINDEX('/', F.name) -1)
-    ELSE F.name END)
-LEFT JOIN UserValue_UserData uud ON f.id_Table + 9 = uud.id_Father
+LEFT JOIN UnidadMedida um ON um.occId = Occurrence.id_table
 WHERE pr.subType <> 'Ric4_Ingenieria'
   AND Product.subType <> 'Ric4_Ingenieria'
 GROUP BY
     Product.id_Table,
     Product.productId,
     pr.name,
-    uud.title,
     Occurrence.parentRef,
     pr.revision;
 ";
@@ -250,52 +271,56 @@ GROUP BY
 
             string queryMain = @"WITH ConsumedRaw AS (
     SELECT
-        p.productId                              AS productId,
-        LEFT(pr.name, 60)                        AS pr_name60,
-        uud.title                                AS title,
-        uud.value                                AS value
+        p.productId AS productId,
+        LEFT(pr.name, 60) AS pr_name60,
+        (
+            SELECT TOP 1 mh.value
+            FROM (
+                SELECT TRY_CONVERT(INT, REPLACE(value, '#id', '')) AS aaIdNum
+                FROM STRING_SPLIT(ISNULL(o.associatedAttachmentRefs, ''), ' ')
+                WHERE value IS NOT NULL AND value <> ''
+            ) s
+            JOIN dbo.AssociatedAttachment aa
+              ON aa.id_Table = s.aaIdNum
+             AND aa.idXml    = o.idXml
+             AND aa.role     = 'IMAN_master_form'
+            JOIN dbo.Form f
+              ON f.id_Table = TRY_CONVERT(INT, REPLACE(aa.attachmentRef, '#id', ''))
+             AND f.idXml     = aa.idXml
+            OUTER APPLY (
+                -- El offset entre Form y su UserData de atributos varia segun el subType del Form
+                -- (ej: +1 para Subconjunto/Pieza, +4 para el MBOM raiz), asi que se busca el
+                -- UserData 'FormAttributes' mas cercano con id mayor al del Form, en vez de un numero fijo.
+                SELECT TOP 1 ud.id_Table AS udId
+                FROM dbo.UserData ud
+                WHERE ud.type  = 'FormAttributes'
+                  AND ud.idXml = f.idXml
+                  AND TRY_CONVERT(INT, ud.id_Table) > TRY_CONVERT(INT, f.id_Table)
+                ORDER BY TRY_CONVERT(INT, ud.id_Table) ASC
+            ) nearestUd
+            JOIN dbo.UserValue_UserData mh
+              ON mh.id_Father = nearestUd.udId
+             AND mh.idXml     = f.idXml
+             AND mh.title     = 'ric4_1erUOM'
+        ) AS unMedida
     FROM dbo.Occurrence o
     JOIN dbo.ProductRevision pr
         ON pr.id_Table = o.instancedRef
     JOIN dbo.Product p
         ON p.id_Table = pr.masterRef
-    LEFT JOIN dbo.Form f
-        ON p.productId = CASE
-                            WHEN CHARINDEX('/', f.name) > 0 THEN LEFT(f.name, CHARINDEX('/', f.name) - 1)
-                            ELSE f.name
-                         END
-    LEFT JOIN dbo.UserValue_UserData uud
-        ON f.id_Table + 9 = uud.id_Father
     WHERE o.subType = 'MEConsumed'
       AND p.productId IS NOT NULL
       AND pr.subType <> 'Ric4_Ingenieria'
       AND p.subType <> 'Ric4_Ingenieria'
 )
 SELECT
-    CASE
-        WHEN productId LIKE 'M-%' THEN SUBSTRING(productId, 3, LEN(productId))
-        ELSE productId
-    END AS codigo,
+    productId AS codigo,
     MAX(pr_name60) AS Descripcion,
     'PA' AS tipo,
     '10' AS deposito,
-    COALESCE(
-        NULLIF(
-            MAX(CASE
-                    WHEN title = 'Ric4_Unidad'     THEN 'UN'
-                    WHEN title = 'Ric4_Kilogramos' THEN 'KG'
-                    WHEN title = 'Ric4_Litros'     THEN 'L'
-                    WHEN title = 'Ric4_Metros'     THEN 'MT'
-                END),
-            ''
-        ),
-        'UN'
-    ) AS [Unidad de Medida]
+    COALESCE(MAX(NULLIF(LTRIM(RTRIM(unMedida)), '')), 'UN') AS [Unidad de Medida]
 FROM ConsumedRaw
-GROUP BY CASE
-        WHEN productId LIKE 'M-%' THEN SUBSTRING(productId, 3, LEN(productId))
-        ELSE productId
-    END
+GROUP BY productId
 ORDER BY codigo;
 ;";
 
@@ -407,7 +432,7 @@ ORDER BY codigo;
 
                 }
             }
-            catch (Exception ex)
+            catch (Exception ex) 
             {
 
             }

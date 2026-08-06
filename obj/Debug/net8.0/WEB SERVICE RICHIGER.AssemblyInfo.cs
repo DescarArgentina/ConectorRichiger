@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("WEB SERVICE RICHIGER")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+acc8ab8c83ae766ef927d52aa704119f574581ce")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+96fd391e4349db44f3d87938828faac0afeacf25")]
 [assembly: System.Reflection.AssemblyProductAttribute("WEB SERVICE RICHIGER")]
 [assembly: System.Reflection.AssemblyTitleAttribute("WEB SERVICE RICHIGER")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

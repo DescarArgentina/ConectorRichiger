@@ -136,6 +136,9 @@ namespace Web_Service
                 string nombreMbom = Path.GetFileName(mbomXml);
                 LogCarpeta(rutaLogCarpeta, $"MBOM detectada: {nombreMbom}");
 
+
+
+
                 // 2) Procesar MBOM
                 bool mbomOk = await ProcesarXml(mbomXml, isBopMode: false, rutaLogCarpeta);
 
@@ -274,7 +277,14 @@ namespace Web_Service
                 using (SqlConnection conn = new SqlConnection(ConnectionString))
                 {
                     conn.Open();
+                    AsegurarTablaItemsMbom(conn);
                     BorrarTodasLasTablas(conn);
+
+                    if (!isBopMode)
+                    {
+                        LimpiarTablaItemsMbom(conn);
+                        LogCarpeta(logCarpeta, $"Tabla {Utilidades.TablaItemsMbom} limpiada antes de leer la MBOM.");
+                    }
 
                     XmlDocument xmlDoc = new XmlDocument();
                     xmlDoc.Load(rutaXml);
@@ -291,6 +301,13 @@ namespace Web_Service
                     CreateTable(conn, grouped);
                     InsertData(conn, grouped, rutaXml, 1);
                     LogCarpeta(logCarpeta, $"Carga BD OK. Tablas: {grouped.Count}");
+
+                    if (!isBopMode)
+                    {
+                        int filas = LlenarTablaItemsMbom(conn);
+                        LogCarpeta(logCarpeta, $"Tabla {Utilidades.TablaItemsMbom} cargada con {filas} items desde Product.");
+                    }
+
                     cargaOk = true;
                     grouped.Clear();
                 }
@@ -305,7 +322,6 @@ namespace Web_Service
 
             bool envioOk = true;
             bool tieneProcesos = ExisteTabla("ProcessOccurrence") || ExisteTabla("ProcessInstance");
-
             // SB1
             try
             {
@@ -371,11 +387,12 @@ namespace Web_Service
                 }
                 else
                 {
-                    if (tieneProcesos)
+                    if (tieneProcesos && EsPieza(rutaXml))
                     {
                         var estructuras = Tabla_SG1.jsonSG1_BOP();
                         LogCarpeta(logCarpeta, $"SG1 BOP: {estructuras.Count} estructuras");
                         LogCarpeta(logCarpeta, $"SG1 JSON: {JsonConvert.SerializeObject(estructuras)}");
+                        LogCarpeta(logCarpeta, $"SG1 JSON: PASO A SG1 BOP PORQUE ES PIEZA");
                         await Tabla_SG1.postSG1(estructuras);
                     }
                     else
@@ -541,22 +558,24 @@ namespace Web_Service
             {
                 Utilidades.EscribirEnLog("Borrando TODAS las tablas de la base (dbo)...");
 
-                string sql = @"
+                string sql = $@"
 DECLARE @sql NVARCHAR(MAX);
+DECLARE @tablaExcluida SYSNAME = N'{Utilidades.TablaItemsMbom}';
 
--- 1) Drop FK constraints
+-- 1) Drop FK constraints (se excluye la tabla persistente de items MBOM)
 SET @sql = N'';
 SELECT @sql = STRING_AGG(
     N'ALTER TABLE ' + QUOTENAME(OBJECT_SCHEMA_NAME(parent_object_id)) + N'.' + QUOTENAME(OBJECT_NAME(parent_object_id)) +
     N' DROP CONSTRAINT ' + QUOTENAME(name),
     N'; '
 )
-FROM sys.foreign_keys;
+FROM sys.foreign_keys
+WHERE OBJECT_NAME(parent_object_id) <> @tablaExcluida;
 
 IF @sql IS NOT NULL AND @sql <> N''
     EXEC sp_executesql @sql;
 
--- 2) Drop tables
+-- 2) Drop tables (se excluye la tabla persistente de items MBOM)
 SET @sql = N'';
 SELECT @sql = STRING_AGG(
     N'DROP TABLE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(t.name),
@@ -564,7 +583,7 @@ SELECT @sql = STRING_AGG(
 )
 FROM sys.tables t
 JOIN sys.schemas s ON s.schema_id = t.schema_id
-WHERE s.name = N'dbo';
+WHERE s.name = N'dbo' AND t.name <> @tablaExcluida;
 
 IF @sql IS NOT NULL AND @sql <> N''
     EXEC sp_executesql @sql;
@@ -581,6 +600,128 @@ IF @sql IS NOT NULL AND @sql <> N''
             {
                 Console.WriteLine($"Error al borrar tablas: {ex.Message}");
                 Utilidades.EscribirEnLog($"Error al borrar tablas: {ex.Message}");
+            }
+        }
+
+        // -----------------------------------------------------------------------------------------
+        // TABLA PERSISTENTE DE ITEMS DE LA MBOM (productId + subType), sobrevive a BorrarTodasLasTablas
+        // -----------------------------------------------------------------------------------------
+        private static void AsegurarTablaItemsMbom(SqlConnection connection)
+        {
+            string sql =
+                $"IF OBJECT_ID('[dbo].[{Utilidades.TablaItemsMbom}]', 'U') IS NULL " +
+                $"CREATE TABLE [dbo].[{Utilidades.TablaItemsMbom}] (" +
+                "id INT IDENTITY(1,1) PRIMARY KEY, " +
+                "productId NVARCHAR(MAX), " +
+                "subType NVARCHAR(MAX), " +
+                "MigraHijos NVARCHAR(MAX));" +
+                // Si la tabla ya existia de una corrida anterior (sin esta columna), se agrega ahora.
+                $"IF NOT EXISTS (SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME = '{Utilidades.TablaItemsMbom}' AND COLUMN_NAME = 'MigraHijos') " +
+                $"ALTER TABLE [dbo].[{Utilidades.TablaItemsMbom}] ADD MigraHijos NVARCHAR(MAX);";
+
+            using (SqlCommand cmd = new SqlCommand(sql, connection))
+                cmd.ExecuteNonQuery();
+        }
+
+        private static void LimpiarTablaItemsMbom(SqlConnection connection)
+        {
+            using (SqlCommand cmd = new SqlCommand($"DELETE FROM [dbo].[{Utilidades.TablaItemsMbom}];", connection))
+                cmd.ExecuteNonQuery();
+        }
+
+        private static int LlenarTablaItemsMbom(SqlConnection connection)
+        {
+            // dbo.Product recien se cargo via InsertData con las columnas productId y subType (atributos del nodo <Product>).
+            // MigraHijos sale del formulario de la revision, SOLO para Product:
+            //   Product <- ProductRevision (masterRef) <- Occurrence (instancedRef)
+            //     -> AssociatedAttachment (associatedAttachmentRefs, role = 'IMAN_master_form')
+            //       -> Form (attachmentRef) -> UserData (id = Form.id_Table + 1, siempre con id propio)
+            //         -> UserValue_UserData (id_Father = UserData.id_Table = Form.id_Table + 1, title = 'ric4_MigraHijos')
+            //       Offset +1 confirmado contra el XML real: Form id71 -> UserData id72, Form id27 -> UserData id28.
+            string sql =
+                $"IF OBJECT_ID('[dbo].[Product]', 'U') IS NOT NULL " +
+                $"INSERT INTO [dbo].[{Utilidades.TablaItemsMbom}] (productId, subType, MigraHijos) " +
+                @"SELECT
+    p.productId,
+    p.subType,
+    (
+        SELECT TOP 1 mh.value
+        FROM [dbo].[ProductRevision] pr
+        JOIN [dbo].[Occurrence] occ
+          ON occ.instancedRef = pr.id_Table
+         AND occ.idXml        = pr.idXml
+        CROSS APPLY (
+            SELECT TRY_CONVERT(INT, REPLACE(value, '#id', '')) AS aaIdNum
+            FROM STRING_SPLIT(ISNULL(occ.associatedAttachmentRefs, ''), ' ')
+            WHERE value IS NOT NULL AND value <> ''
+        ) s
+        JOIN [dbo].[AssociatedAttachment] aa
+          ON aa.id_Table = s.aaIdNum
+         AND aa.idXml    = occ.idXml
+         AND aa.role     = 'IMAN_master_form'
+        JOIN [dbo].[Form] f
+          ON f.id_Table = TRY_CONVERT(INT, REPLACE(aa.attachmentRef, '#id', ''))
+         AND f.idXml    = aa.idXml
+        JOIN [dbo].[UserValue_UserData] mh
+          ON mh.id_Father = f.id_Table + 1
+         AND mh.idXml     = f.idXml
+         AND mh.title     = 'ric4_MigraHijos'
+        WHERE pr.masterRef = p.id_Table
+    ) AS MigraHijos
+FROM [dbo].[Product] p;";
+
+            using (SqlCommand cmd = new SqlCommand(sql, connection))
+                return cmd.ExecuteNonQuery();
+        }
+
+        // -----------------------------------------------------------------------------------------
+        // Determina si el codigo del BOP (nombre del XML, ej: "P-010101") corresponde a un item
+        // de subType "Ric4_Pieza" segun la tabla ItemsMBOM. Devuelve true si:
+        //   - el codigo coincide con algun productId y ese item es "Ric4_Pieza", o
+        //   - el codigo no coincide con ningun productId de la tabla (no hay informacion para negarlo).
+        // Devuelve false SOLO cuando coincide con un productId y ese item NO es "Ric4_Pieza".
+        // -----------------------------------------------------------------------------------------
+        private static bool EsPieza(string rutaXml)
+        {
+            string nombreArchivo = Path.GetFileNameWithoutExtension(rutaXml);
+
+            string codigo;
+            if (nombreArchivo.StartsWith("RP-", StringComparison.OrdinalIgnoreCase))
+                codigo = nombreArchivo.Substring(3);
+            else if (nombreArchivo.StartsWith("P-", StringComparison.OrdinalIgnoreCase))
+                codigo = nombreArchivo.Substring(2);
+            else
+                codigo = nombreArchivo;
+
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(ConnectionString))
+                {
+                    conn.Open();
+                    string sql = $@"SELECT TOP 1 subType
+FROM [dbo].[{Utilidades.TablaItemsMbom}]
+WHERE (
+    CASE
+        WHEN productId LIKE 'RP-%' THEN SUBSTRING(productId, 4, LEN(productId))
+        WHEN productId LIKE 'M-%' OR productId LIKE 'P-%' THEN SUBSTRING(productId, 3, LEN(productId))
+        ELSE productId
+    END
+) = @codigo;";
+                    using (SqlCommand cmd = new SqlCommand(sql, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@codigo", codigo);
+                        object resultado = cmd.ExecuteScalar();
+                        if (resultado == null || resultado == DBNull.Value)
+                            return true; // no coincide con ningun productId -> true
+                        string subType = resultado.ToString();
+                        return string.Equals(subType, "Ric4_Pieza", StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Utilidades.EscribirEnLog($"[EsPieza] EXCEPCIÓN consultando {Utilidades.TablaItemsMbom} para {codigo}: {ex.Message}");
+                return true;
             }
         }
 
